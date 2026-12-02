@@ -172,6 +172,31 @@ namespace {
         return s;
     }
 
+    // RmlUi only wraps at spaces, so a long path would run out of the 700 dp prompt. Break it
+    // after a slash instead, about 56 characters a line (the prompt fits about 65).
+    std::string wrap_path(const std::string &path) {
+        constexpr size_t width = 56;
+        std::string out;
+        size_t line = 0;
+        size_t i = 0;
+        while (i < path.size()) {
+            size_t next = path.find('/', i + 1);
+            std::string part = path.substr(i, next == std::string::npos ? std::string::npos : next - i);
+            if (line > 0 && line + part.size() > width) {
+                out += '\n';
+                line = 0;
+            }
+            while (part.size() > width) {
+                out += part.substr(0, width) + '\n';
+                part.erase(0, width);
+            }
+            out += part;
+            line += part.size();
+            i += next == std::string::npos ? path.size() : next - i;
+        }
+        return out;
+    }
+
     bool write_converted(const fs::path &path, const std::vector<uint8_t> &data, std::string &error) {
         // Written beside the target and renamed over it, so a DK64.z64 link to the player's
         // own .v64/.n64 file is replaced by the converted copy instead of overwriting their file.
@@ -301,7 +326,7 @@ namespace {
 
     void show_prompt(const Report &r, const recomp::GameEntry &entry) {
         const std::string game = entry.display_name + " " + dump_label;
-        const std::string path = r.path.string();
+        const std::string path = wrap_path(r.path.string());
         const std::string retry = "Then press Load ROM again.";
         const std::string expected = "Its SHA-1 should be:\n" + std::string(expected_sha1);
         std::string header;
