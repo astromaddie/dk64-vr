@@ -1,0 +1,10 @@
+The project LICENSE file is included. License texts for static components and
+bundled runtime libraries are in THIRD-PARTY-LICENSES/.
+
+Static components: N64 Modern Runtime, N64Recomp, RT64, Plume, and the
+Khronos OpenXR loader. Build toolchain pins: OpenXR-SDK release-1.1.63
+(SHA-256 5b8dac0608f49498fe8e95f562fe6bcf0bc781e561f137348a8c251d06a88b6f),
+SDL2 2.30.11 (the source pin is recorded in tools/docker/linux.Dockerfile).
+Bundled shared libraries are libSDL2-2.0.so.0, libatomic.so.1, and libz.so.1.
+The package relies on the Steam Linux Runtime for ARM64 for operating-system
+libraries. No game ROM or generated game data is included.

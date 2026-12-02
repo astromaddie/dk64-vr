@@ -32,11 +32,19 @@ DOCKER_PLATFORM=linux/arm64 DK64_VR=1 JOBS=4 tools/docker/build-linux.sh all
 
 On an ARM64 Linux Docker host, omit the `DOCKER_PLATFORM` assignment. The package is written to `build-linux-aarch64-vr/package/DK64Recompiled/`; it contains the ARM64 game, assets, runtime libraries and `LAUNCH-STEAM-FRAME.sh`, but not your ROM. Do not use `BUILDING.md`'s generic desktop build output as a Frame package.
 
-## First install and game data
+## Install on the Frame
 
-For a first install from another computer, follow Valve's [Steam Frame development setup](https://partner.steamgames.com/doc/steamhardware/steamframe/setup) to enable Developer Mode and pair the host. In SteamOS Devkit Client, connect to the Frame by IP, then upload the package directory above. Set **Name** to `DK64VR`, **Local Folder** to the package directory, **Start Command** to `LAUNCH-STEAM-FRAME.sh`, and **Runtime** to **Steam Linux Runtime 3.0 ARM64 (Sniper)**. The [Valve upload guide](https://partner.steamgames.com/doc/steamhardware/steamframe/loadgames) describes those fields. Uploading creates the Steam library entry; launch it there so Steam supplies SteamVR and controller input.
+Wrap the package into the same install zip a release uses, then copy the zip's folder to the Frame (or run it with `--frame` from the build host):
 
-Before the first launch, transfer your own US ROM to the Frame. Its expected SHA-1 is `cf806ff2603640a748fca5026ded28802f1f4a50`. In a Frame Desktop terminal, after placing the file in `~/game-data/`, check it and copy it to the exact runtime filename:
+```sh
+tools/frame-release/make-release.sh build-linux-aarch64-vr/package/DK64Recompiled dist 0.1.1
+unzip dist/DK64VR-v0.1.1-SteamFrame-install.zip -d dist
+dist/DK64VR-v0.1.1-SteamFrame/install-dk64vr.sh --frame steamos@<frame-name>.local --rom "/path on the Frame/DK64.z64"
+```
+
+The installer puts the game in `~/Games/DK64VR`, adds "DK64 VR" to the Steam library as an ordinary VR entry (Steam Linux Runtime ARM64, 72 Hz and 2160 per eye in SteamVR's per-app settings) and restarts Steam once. Start it from the library so Steam supplies SteamVR and controller input. `--uninstall` removes the entry and the install folder.
+
+The ROM is your own US 1.0 `.z64`, SHA-1 `cf806ff2603640a748fca5026ded28802f1f4a50`. `--rom` checks it and copies it to `~/.local/share/DK64Recompiled/DK64.z64`, or copy it there yourself:
 
 ```sh
 sha1sum "$HOME/game-data/owned-us-rom.z64"
@@ -44,6 +52,8 @@ mkdir -p "$HOME/.local/share/DK64Recompiled"
 cp "$HOME/game-data/owned-us-rom.z64" "$HOME/.local/share/DK64Recompiled/DK64.z64"
 ```
 
-The launcher uses that writable app-data directory; saves, settings and mods also stay there.
+Saves, settings and mods stay in that folder too. A single `.z64`, `.n64` or `.v64` file there is also picked up under the right name, and a byte-swapped `.n64`/`.v64` copy is converted on the first Load ROM.
 
-If the package is already on the Frame, keep the whole package in a writable folder under your home directory, add `LAUNCH-STEAM-FRAME.sh` through Steam's **Add a Non-Steam Game** flow, and start it from the Steam library. Copy the ROM into the app-data path first. Start it from Steam so Steam supplies SteamVR and controller input.
+The Frame has no desktop file dialog, so the Frame build doesn't open one. Load ROM checks `DK64.z64` in the data folder instead. A good ROM turns the button into Start Game. A missing, unreadable or wrong file gets a prompt in the launcher with the exact path, the dump it wants and what it found, and OK takes you back to the launcher. Fix the file and press Load ROM again; there's no need to restart. A wrong file stays on disk so the prompt can describe it. Desktop builds keep the normal file dialog unless they're started with `RECOMP_STEAM_FRAME=1`.
+
+The devkit route (`tools/steam_frame/deploy.sh`, which uploads to `~/devkit-game/DK64VR` and runs `LAUNCH-STEAM-FRAME.sh`) still works for development.

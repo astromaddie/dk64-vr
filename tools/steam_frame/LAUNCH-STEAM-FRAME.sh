@@ -25,6 +25,8 @@ export DISPLAY="${DISPLAY:-:0}"
 export RECOMP_STEAM_FRAME=1
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}/DK64Recompiled"
+# An install made with install-dk64vr.sh --data keeps its data folder's path beside the launcher.
+[[ ! -f "$here/data-folder.txt" ]] || data="$(< "$here/data-folder.txt")"
 export APP_FOLDER_PATH="${APP_FOLDER_PATH:-$data}"
 mkdir -p "$APP_FOLDER_PATH"
 

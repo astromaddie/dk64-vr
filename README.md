@@ -4,7 +4,19 @@ This is my Steam Frame fork of [Donkey Kong 64: Recompiled](https://github.com/R
 
 **EXPERIMENTAL.** This is a personal-use project and is still a work in progress. You need the supported US 1.0 DK64 ROM from your own copy of the game. The repository contains source and build tools, not the ROM or generated game data.
 
-**Want to play on Steam Frame?** Download the prebuilt standalone package from the [v0.1.0 prerelease](https://github.com/astromaddie/dk64-vr/releases/tag/v0.1.0); no compiler is needed. You still need the supported US 1.0 DK64 ROM from your own copy of the game.
+## Install
+
+Grab `DK64VR-v0.1.1-SteamFrame-install.zip` from the [v0.1.1 release](https://github.com/astromaddie/dk64-vr/releases/tag/v0.1.1), unzip it, and run the installer on the Frame (a Desktop Mode terminal or SSH):
+
+```sh
+./install-dk64vr.sh --rom /path/to/your/DK64.z64
+```
+
+Or from a computer that can SSH to the Frame: `./install-dk64vr.sh --frame steamos@<frame-name>.local --rom "/path on the Frame/DK64.z64"`.
+
+You need your own Donkey Kong 64 ROM, the US 1.0 (NTSC-U) dump as a `.z64` (SHA-1 `cf806ff2603640a748fca5026ded28802f1f4a50`). It goes to `~/.local/share/DK64Recompiled/DK64.z64`, and `--rom` copies it there for you after checking it. If it's missing or wrong, Load ROM in the game tells you what it found and where the file should go.
+
+The installer adds "DK64 VR" to your Steam library as a VR entry. To update, run a newer installer the same way; your ROM, saves and settings stay. `./install-dk64vr.sh --uninstall` removes the entry and the install folder and leaves your data alone.
 
 ## What the Frame fork adds
 
