@@ -43,6 +43,7 @@
 #include "donk_support.h"
 #include "donk_game.h"
 #include "donk_launcher.h"
+#include "frame_rom.h"
 #include "recomp_data.h"
 #include "ovl_patches.hpp"
 #include "theme.h"
@@ -661,6 +662,7 @@ void on_launcher_init(recompui::LauncherMenu *menu) {
     );
 
     game_options_menu->add_default_options();
+    dk64::frame_rom::install(game_options_menu, supported_games[0]);
     game_options_menu->set_width(30, recompui::Unit::Percent);
 
     for (auto option : game_options_menu->get_options()) {
@@ -935,6 +937,7 @@ int main(int argc, char** argv) {
     dk64vr::hostInstall(recompui::file::get_app_folder_path());
 #endif
 
+    dk64::frame_rom::apply_startup_policy();
     recomp::start(cfg);
 
 #ifdef DK64_VR

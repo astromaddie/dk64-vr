@@ -68,7 +68,8 @@ step_build() {
 		-DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
 		-DVCPKG_MANIFEST_INSTALL=OFF -DNFD_PORTAL=ON -DOPENSSL_USE_STATIC_LIBS=ON \
 		-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON '-DCMAKE_INSTALL_RPATH=$ORIGIN/lib' \
-		-DDK64_VR="$([[ "$vr" == 1 ]] && echo ON || echo OFF)"
+		-DDK64_VR="$([[ "$vr" == 1 ]] && echo ON || echo OFF)" \
+		-DRECOMP_STEAM_FRAME="${RECOMP_STEAM_FRAME_BUILD:-ON}"
 	cmake --build "$build" --target DK64Recompiled -j "$jobs"
 	file "$build/DK64Recompiled"
 	ls -l "$build/DK64Recompiled"

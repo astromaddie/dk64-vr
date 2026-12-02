@@ -69,11 +69,17 @@ prepare_vr_dependencies() {
 	bash "$repo/tools/vr/prepare-public-dependencies.sh"
 }
 
+# The ROM-handling patches for RecompFrontend and N64ModernRuntime (flat and VR builds; the VR
+# preparation runs this too).
+prepare_rom_dependencies() {
+	bash "$repo/tools/prepare-rom-dependencies.sh"
+}
+
 case "$step" in
 	image) build_image ;;
 	tools | recomp | package | abi) run_step "$step" ;;
 	build)
-		if [[ "${DK64_VR:-0}" == 1 ]]; then prepare_vr_dependencies; fi
+		if [[ "${DK64_VR:-0}" == 1 ]]; then prepare_vr_dependencies; else prepare_rom_dependencies; fi
 		run_step "$step"
 		;;
 	vrtest)
@@ -95,7 +101,7 @@ case "$step" in
 		;;
 	all)
 		check_rom
-		if [[ "${DK64_VR:-0}" == 1 ]]; then prepare_vr_dependencies; fi
+		if [[ "${DK64_VR:-0}" == 1 ]]; then prepare_vr_dependencies; else prepare_rom_dependencies; fi
 		"$0" image
 		"$0" tools
 		"$0" rom

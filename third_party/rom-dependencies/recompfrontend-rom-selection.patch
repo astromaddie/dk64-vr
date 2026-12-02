@@ -1,0 +1,64 @@
+diff --git a/recompui/src/base/ui_launcher.cpp b/recompui/src/base/ui_launcher.cpp
+index 6de7a94..3f9ffff 100644
+--- a/recompui/src/base/ui_launcher.cpp
++++ b/recompui/src/base/ui_launcher.cpp
+@@ -408,6 +408,11 @@ namespace recompui {
+     }
+ 
+     void GameOptionsMenu::select_rom(std::function<void(bool)> callback) {
++        if (rom_selection_override) {
++            rom_selection_override(callback);
++            return;
++        }
++
+         recompui::file::open_file_dialog([this, callback](bool success, const std::filesystem::path& path) {
+             if (success) {
+                 recomp::RomValidationError rom_error = recomp::select_rom(path, this->game_id);
+@@ -454,7 +459,19 @@ namespace recompui {
+         auto context = get_current_context();
+         context.set_autofocus_element(option);
+ 
+-        option->set_callback([this, option, start_game_title]() {
++        option->set_callback([this, option, load_rom_title, start_game_title]() {
++            if (this->rom_valid && this->start_game_preflight && !this->start_game_preflight()) {
++                this->rom_valid = false;
++
++                recompui::ContextId ui_context = recompui::get_launcher_context_id();
++                bool opened = ui_context.open_if_not_already();
++                option->set_title(load_rom_title);
++                if (opened) {
++                    ui_context.close();
++                }
++                return;
++            }
++
+             if (this->rom_valid) {
+                 recompui::update_game_mod_id(this->mod_game_id);
+                 if (recomp::mods::game_mode_count(this->mod_game_id, false) > 0) {
+diff --git a/recompui/src/base/ui_launcher.h b/recompui/src/base/ui_launcher.h
+index eb8833e..5a18440 100644
+--- a/recompui/src/base/ui_launcher.h
++++ b/recompui/src/base/ui_launcher.h
+@@ -23,6 +23,8 @@ namespace recompui {
+         std::span<const char> game_thumbnail;
+         bool rom_valid = false;
+         GameOptionsMenuLayout layout;
++        std::function<void(std::function<void(bool)>)> rom_selection_override;
++        std::function<bool()> start_game_preflight;
+ 
+         std::string_view get_type_name() override { return "GameOptionsMenu"; }
+     public:
+@@ -37,6 +39,13 @@ namespace recompui {
+         GameOption *add_exit_option(const std::string& title = "Exit");
+ 
+         GameOption *get_start_game_option() { return start_game_option; }
++
++        // Replaces the file dialog behind Load ROM. The override reports the result through
++        // the completion callback, which takes true once the stored ROM is valid.
++        void set_rom_selection_override(std::function<void(std::function<void(bool)>)> override_fn) { rom_selection_override = std::move(override_fn); }
++        // Runs before Start Game. Returning false cancels the start and turns the option back
++        // into Load ROM.
++        void set_start_game_preflight(std::function<bool()> preflight) { start_game_preflight = std::move(preflight); }
+     
+         void add_default_options() {
+             add_start_game_or_load_rom_option();

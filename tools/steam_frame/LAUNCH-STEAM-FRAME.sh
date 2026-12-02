@@ -8,9 +8,10 @@
 # that folder at $XDG_DATA_HOME/DK64Recompiled (default ~/.local/share/DK64Recompiled) through
 # APP_FOLDER_PATH. Without the variable the game would use ~/.config/DK64Recompiled.
 #
-# Put the user's own US ROM in that folder as DK64.z64 (any other single *.z64 there is linked
-# to that name); it is checked against the game's hash. If it is missing the game opens its ROM
-# screen, which needs a desktop file portal the Frame does not have.
+# Put the user's own US ROM in that folder as DK64.z64 (any other single .z64, .n64 or .v64 file
+# there is linked to that name); it is checked against the game's hash. RECOMP_STEAM_FRAME=1
+# makes Load ROM check that file and say what's wrong in the launcher, instead of opening a
+# desktop file dialog the Frame doesn't have. A byte-swapped .n64/.v64 is converted in place.
 set -euo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,15 +22,25 @@ cd "$here"
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
 export DISPLAY="${DISPLAY:-:0}"
 
+export RECOMP_STEAM_FRAME=1
+
 data="${XDG_DATA_HOME:-$HOME/.local/share}/DK64Recompiled"
 export APP_FOLDER_PATH="${APP_FOLDER_PATH:-$data}"
 mkdir -p "$APP_FOLDER_PATH"
 
-if [[ ! -e "$APP_FOLDER_PATH/DK64.z64" ]]; then
-	shopt -s nullglob
-	roms=("$APP_FOLDER_PATH"/*.z64)
-	shopt -u nullglob
-	((${#roms[@]} == 1)) && ln -s "${roms[0]}" "$APP_FOLDER_PATH/DK64.z64"
+# -L as well: a link whose target is gone isn't -e, and ln would fail on it.
+canonical="$APP_FOLDER_PATH/DK64.z64"
+if [[ ! -e "$canonical" ]]; then
+	shopt -s nullglob nocaseglob
+	roms=()
+	for rom in "$APP_FOLDER_PATH"/*.z64 "$APP_FOLDER_PATH"/*.n64 "$APP_FOLDER_PATH"/*.v64; do
+		[[ "$rom" -ef "$canonical" || ! -f "$rom" ]] || roms+=("$rom")
+	done
+	shopt -u nullglob nocaseglob
+	if ((${#roms[@]} == 1)); then
+		[[ ! -L "$canonical" ]] || rm -f "$canonical"
+		ln -s "${roms[0]}" "$canonical"
+	fi
 fi
 
 # One-shot diagnostics for an unattended run (standard.md section 8): a Steam launch has fixed
@@ -55,7 +66,7 @@ log="${DK64_LOG:-run-stdout.txt}"
 {
 	echo "[launch] $(date -Is) $here/DK64Recompiled $*"
 	echo "[launch] data dir $APP_FOLDER_PATH"
-	[[ -e "$APP_FOLDER_PATH/DK64.z64" ]] || echo "[launch] no DK64.z64 in $APP_FOLDER_PATH: the game will stop at its ROM screen"
+	[[ -e "$APP_FOLDER_PATH/DK64.z64" ]] || echo "[launch] no DK64.z64 in $APP_FOLDER_PATH: Load ROM will say where to put it"
 	if ((${#diag_lines[@]})); then
 		echo "[vr] diag: ${diag_lines[*]}"
 	else

@@ -47,6 +47,16 @@ if (WIN32)
     set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/lib/")
 endif()
 
+# RecompFrontend and N64ModernRuntime carry two small ROM-handling patches
+# (third_party/rom-dependencies); apply them before the submodules are configured.
+execute_process(
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tools/prepare-rom-dependencies.sh
+    RESULT_VARIABLE ROM_DEPENDENCIES_RESULT
+)
+if (NOT ROM_DEPENDENCIES_RESULT EQUAL 0)
+    message(FATAL_ERROR "tools/prepare-rom-dependencies.sh failed")
+endif()
+
 set(RT64_STATIC TRUE)
 set(RT64_SDL_WINDOW_VULKAN TRUE)
 
@@ -162,6 +172,7 @@ add_executable(DK64Recompiled)
 
 set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/launcher_animation.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/frame_rom.cpp
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_overlays.cpp
     ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp
@@ -425,6 +436,15 @@ if (DK64_VR)
     )
     target_compile_definitions(DK64Recompiled PRIVATE DK64_VR=1)
     target_link_libraries(DK64Recompiled PRIVATE ${DK64_OPENXR_PREFIX}/lib/libopenxr_loader.a ${CMAKE_DL_LIBS})
+endif()
+
+# The Steam Frame package: Load ROM checks the stored ROM and explains problems in the launcher
+# instead of opening a file dialog (src/main/frame_rom.cpp). Other builds get the same behaviour
+# when started with RECOMP_STEAM_FRAME=1.
+option(RECOMP_STEAM_FRAME "Build for the Steam Frame (no file dialog for Load ROM)" OFF)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main/frame_rom.cpp PROPERTIES INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/thirdparty)
+if (RECOMP_STEAM_FRAME)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main/frame_rom.cpp PROPERTIES COMPILE_DEFINITIONS RECOMP_STEAM_FRAME=1)
 endif()
 
 set_property(TARGET DK64Recompiled PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

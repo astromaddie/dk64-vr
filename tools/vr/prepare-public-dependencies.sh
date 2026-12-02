@@ -2,6 +2,9 @@
 set -euo pipefail
 
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+# The ROM-handling patches are needed by every build, flat or VR, so they go first, before any
+# of the early returns below.
+bash "$repo/tools/prepare-rom-dependencies.sh"
 rt64="$repo/lib/rt64"
 plume="$rt64/src/contrib/plume"
 rt64_base=43373749dac9bbc1b653e6a02aed40a9e1783bed
